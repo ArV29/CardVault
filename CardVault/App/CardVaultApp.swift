@@ -4,11 +4,15 @@ import SwiftUI
 struct CardVaultApp: App {
     @State private var lock = AppLock()
     @State private var catalog = CatalogStore()
-    @State private var store = CardStore()
+    @State private var store: CardStore
     @State private var account = CloudAccount()
+    @State private var transactions: TransactionStore
 
     init() {
         CloudAccount.configureFirebase()
+        let cards = CardStore()
+        _store = State(initialValue: cards)
+        _transactions = State(initialValue: TransactionStore { [weak cards] in cards?.crypto })
     }
 
     var body: some Scene {
@@ -18,10 +22,11 @@ struct CardVaultApp: App {
                 .environment(catalog)
                 .environment(store)
                 .environment(account)
+                .environment(transactions)
                 .tint(Theme.accent)
                 .task {
                     catalog.loadIfNeeded()
-                    account.attach(store: store)
+                    account.attach(store: store, transactions: transactions)
                 }
                 .onOpenURL { account.handle(url: $0) }
                 .onChange(of: store.cards) { _, cards in

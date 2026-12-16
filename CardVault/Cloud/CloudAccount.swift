@@ -44,6 +44,8 @@ final class CloudAccount {
     @ObservationIgnored private var cardSync: FirestoreCardSync?
     @ObservationIgnored private var authHandle: AuthStateDidChangeListenerHandle?
     @ObservationIgnored private weak var store: CardStore?
+    @ObservationIgnored private weak var transactions: TransactionStore?
+    @ObservationIgnored private var txnSync: FirestoreTransactionSync?
 
     static var isConfigured: Bool {
         Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
@@ -62,8 +64,9 @@ final class CloudAccount {
         skippedSignIn = UserDefaults.standard.bool(forKey: "cloud.skipped")
     }
 
-    func attach(store: CardStore) {
+    func attach(store: CardStore, transactions: TransactionStore) {
         self.store = store
+        self.transactions = transactions
         guard Self.isConfigured, authHandle == nil else { return }
         state = .signedOut
         authHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
@@ -106,6 +109,10 @@ final class CloudAccount {
         cardSync?.stop()
         cardSync = nil
         store?.sync = nil
+        txnSync?.stop()
+        txnSync = nil
+        transactions?.sync = nil
+        transactions?.wipe()
         try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
         store?.wipe()
@@ -182,7 +189,10 @@ final class CloudAccount {
         state = .working("Unlocking your vault\u{2026}")
         do {
             let keyData = try await Task.detached { try VaultKey.unwrap(wrapped, passphrase: passphrase) }.value
-            try store.adopt(CryptoService.install(keyData: keyData))
+            let old = store.crypto
+            let new = try CryptoService.install(keyData: keyData)
+            try store.adopt(new)
+            if let old { try transactions?.adopt(old: old, new: new) }
             startSync(uid: uid)
         } catch VaultKey.Failure.wrongPassphrase {
             errorMessage = "That passphrase didn't open your vault."
@@ -200,6 +210,12 @@ final class CloudAccount {
         store.sync = sync
         cardSync = sync
         sync.start()
+        if let transactions {
+            let tSync = FirestoreTransactionSync(uid: uid, store: transactions)
+            transactions.sync = tSync
+            txnSync = tSync
+            tSync.start()
+        }
         state = .ready
     }
 
