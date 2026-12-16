@@ -77,7 +77,7 @@ jobs:
             -derivedDataPath build/test \
             -clonedSourcePackagesDirPath SourcePackages \
             -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO | tail -n 200
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 300
 
       - name: Build unsigned app for iPhone
         run: |

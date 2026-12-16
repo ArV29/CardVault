@@ -81,7 +81,13 @@ struct LockView: View {
         if isSetup {
             if let firstPIN {
                 if firstPIN == pin {
-                    try? lock.setPIN(pin)
+                    do {
+                        try lock.setPIN(pin)
+                    } catch {
+                        self.firstPIN = nil
+                        debugLog(.error, "Couldn't save the PIN: \(error)")
+                        reject("Couldn't save your PIN in the Keychain. Try again.")
+                    }
                 } else {
                     self.firstPIN = nil
                     reject("The PINs didn't match. Start again.")
