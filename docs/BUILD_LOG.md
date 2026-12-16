@@ -2,6 +2,14 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phases 4 and 5: card designs and scanning (2026-12-16)
+
+- `Models/IssuerDesigns.swift`: default colours for 18 more Indian issuers, matched on the bank name; `CardDesign.custom(from:to:pattern:)` picks dark or light text by luminance.
+- Card form: Design section with bank design, 8 presets, or two `ColorPicker`s plus a pattern.
+- `Core/CardTextParser.swift`: finds a Luhn-valid 13 to 19 digit number (also across two OCR lines, O read as 0), the latest MM/YY or MM/YYYY, and a capitalised 2 to 4 word name that isn't bank wording.
+- `Features/Scan`: live camera with VisionKit `DataScannerViewController`, or a photo through `PhotosPicker` and Vision `RecognizeTextRequest`. All on the phone.
+- First CI run failed: `error: cannot parse regular expression: lookbehind is not currently supported`. Replaced `(?<!\d)` with `(?:^|\D)`; run 49865040007 green, 23 tests.
+
 ## Phase 2: your cards, encrypted (2026-12-16)
 
 - `Core/Security/CryptoService.swift`: AES-256-GCM via CryptoKit. A random 256-bit data key is created once and kept in the Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`). GCM also detects tampering.
