@@ -24,7 +24,7 @@ struct WalletView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    ScreenHeader(title: "Wallet", subtitle: store.cards.isEmpty ? "No cards yet" : "\(store.cards.count) cards")
+                    ScreenHeader(title: "Wallet", subtitle: store.cards.isEmpty ? "No cards yet" : "\(store.cards.count) card\(store.cards.count == 1 ? "" : "s")")
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 6) {
@@ -48,6 +48,8 @@ struct WalletView: View {
                             .font(.caption)
                             .foregroundStyle(Theme.ink3)
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("totalDue")
                     }
 
                     if store.cards.isEmpty {

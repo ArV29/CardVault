@@ -153,6 +153,8 @@ struct SpendsView: View {
                     .cornerRadius(4)
                     .foregroundStyle(slice.category.color)
                     .opacity(selectedSlice == nil || selectedSlice?.category == slice.category ? 1 : 0.4)
+                    .accessibilityLabel(slice.category.label)
+                    .accessibilityValue("\(inr(slice.total)), \(total > 0 ? Int((slice.total / total * 100).rounded()) : 0) percent")
                 }
                 .chartAngleSelection(value: $selectedAngle)
                 .chartBackground { proxy in
@@ -188,6 +190,7 @@ struct SpendsView: View {
                             .frame(width: 36, alignment: .trailing)
                     }
                     .font(.subheadline)
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -202,6 +205,8 @@ struct SpendsView: View {
                     BarMark(x: .value("Month", month.start, unit: .month), y: .value("Spent", month.total))
                         .foregroundStyle(Theme.accent.gradient)
                         .cornerRadius(6)
+                        .accessibilityLabel(month.start.formatted(.dateTime.month(.wide).year()))
+                        .accessibilityValue(inr(month.total))
                 }
                 .chartXAxis {
                     AxisMarks(values: .stride(by: .month)) { _ in
@@ -234,6 +239,9 @@ struct SpendsView: View {
                     .tint(fraction > 0.8 ? Theme.due : Theme.accent)
                 Text("\(inr(used)) of \(inr(limit))").font(.caption).foregroundStyle(Theme.ink3)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Limit used this cycle")
+            .accessibilityValue("\(Int((fraction * 100).rounded())) percent, \(inr(used)) of \(inr(limit))")
         }
     }
 

@@ -101,6 +101,8 @@ struct PayView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens payment options")
     }
 
     @ViewBuilder

@@ -121,6 +121,7 @@ final class AppLock {
         }
         failedAttempts += 1
         defaults.set(failedAttempts, forKey: Key.failures)
+        debugLog(.lock, "Wrong PIN (\(failedAttempts) in a row)")
         let delay = Self.backoff(afterFailures: failedAttempts)
         if delay > 0 {
             lockedUntil = Date.now.addingTimeInterval(delay)

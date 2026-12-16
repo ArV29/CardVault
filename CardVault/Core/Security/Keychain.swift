@@ -41,6 +41,15 @@ enum Keychain {
         guard status == errSecSuccess else { throw Failure.status(status) }
     }
 
+    /// Removes every CardVault item (used only by UI tests on the simulator).
+    static func deleteAll() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
     static func delete(_ account: String) {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

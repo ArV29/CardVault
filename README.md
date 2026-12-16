@@ -6,9 +6,9 @@ and Sideloadly installs it on your iPhone with a free Apple ID.
 
 ## Status
 
-Phase 0: project skeleton, theme, card art for the 11 catalog cards, Wallet / Spends / Pay / Perks tabs.
-Later phases (vault + Face ID, Firebase sync, Google sign-in, Gmail bridge, scanning, analytics, payments)
-follow the plan in the project doc.
+All planned phases are in: PIN + Face ID vault, card wallet with custom designs, scanning, Firebase sync
+with Google sign-in, bill payments over UPI, spend analytics, benefits, Gmail alerts and statements,
+diagnostics and UI tests. See `docs/BUILD_LOG.md` for what each phase added.
 
 ## Repository layout
 
@@ -18,8 +18,9 @@ follow the plan in the project doc.
 | `CardVault/` | App sources: `App`, `DesignSystem`, `Models`, `Core`, `Features`, `Resources`. |
 | `CardVault/Resources/cards.json` | Card catalog: designs, product links, benefits. |
 | `CardVaultTests/` | Unit tests (Swift Testing). |
+| `CardVaultUITests/` | UI tests (XCTest) that drive the app in the simulator from an empty vault. |
 | `.github/workflows/ios.yml` | Builds, tests and packages `CardVault-unsigned.ipa`. |
-| `bridge/` | Google Apps Script Gmail bridge (phase 6). |
+| `bridge/` | Google Apps Script Gmail bridge, with Node tests. See `bridge/README.md`. |
 
 ## One-time setup on Windows
 
@@ -35,7 +36,27 @@ follow the plan in the project doc.
 2. When the run is green, open it and download the **CardVault-unsigned-ipa** artifact. Unzip it to get `CardVault-unsigned.ipa`.
 3. Plug in the iPhone, open Sideloadly, drag the `.ipa` in, enter your Apple ID, press **Start**.
 4. On the iPhone: Settings → General → VPN & Device Management → your Apple ID → **Trust**.
-5. A free Apple ID signature lasts **7 days**. Re-run Sideloadly before it expires (Sideloadly can auto-refresh when the PC and phone share Wi-Fi). Data in the app is kept across re-signs.
+5. A free Apple ID signature lasts **7 days**. See below to keep it refreshed.
+
+## Keeping the 7-day signature alive
+
+A free Apple ID signs apps for 7 days. After that the app won't open until it's signed again; nothing in it is lost.
+
+**Automatic (recommended)**
+1. In Sideloadly, open **Advanced options** before pressing Start and tick **Enable automatic refresh**
+   (Sideloadly keeps your Apple ID session for this). Install once more so the refresh is registered.
+2. Leave Sideloadly's daemon running: right-click its tray icon and keep **Run at startup** on.
+3. Keep the iPhone and PC on the same Wi-Fi, and turn on **Show this iPhone when on Wi-Fi** in Apple Devices
+   (or iTunes) once while the phone is plugged in. Sideloadly then re-signs every few days without a cable.
+
+**If it lapses**
+- The app shows "Unable to verify" or just closes. Plug in the phone and install the same `.ipa` again with
+  Sideloadly using the **same Apple ID**. Your cards, PIN and settings stay, because the bundle ID doesn't change.
+- Installing with a **different** Apple ID changes the app's identity: the Keychain (PIN and data key) won't carry
+  over. Your cards come back from Firestore after signing in and entering your vault passphrase.
+
+**Limits of a free Apple ID**: at most 3 sideloaded apps at once, and 10 app IDs per 7 days. Re-installing
+CardVault reuses its app ID, so routine refreshes don't use these up.
 
 ## Building on a Mac
 

@@ -64,7 +64,10 @@ jobs:
           ')
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
 
-      - name: Run unit tests
+      - name: Test Gmail bridge parser
+        run: node bridge/test.js
+
+      - name: Run unit and UI tests
         run: |
           set -o pipefail
           xcodebuild test \

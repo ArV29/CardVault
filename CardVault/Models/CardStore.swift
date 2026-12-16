@@ -39,6 +39,7 @@ final class CardStore {
             return try crypto.open(json: card.sealedSecrets, as: CardSecrets.self)
         } catch {
             lastError = "Couldn't decrypt \(card.displayName)"
+            debugLog(.error, lastError ?? "")
             return CardSecrets()
         }
     }
@@ -146,6 +147,7 @@ final class CardStore {
             cards = try JSONDecoder().decode(FileFormat.self, from: data).cards
         } catch {
             lastError = "Couldn't read saved cards"
+            debugLog(.error, "Couldn't read saved cards: \(error.localizedDescription)")
         }
     }
 

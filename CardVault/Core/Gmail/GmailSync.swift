@@ -92,6 +92,7 @@ final class GmailSync {
     func run(cards: CardStore, transactions: TransactionStore) async {
         guard let config, state != .running else { return }
         state = .running
+        debugLog(.gmail, "Sync started")
         let client = GmailBridgeClient(config: config)
         var report = Report()
         do {
@@ -144,8 +145,10 @@ final class GmailSync {
 
             lastRun = .now
             state = .done(report)
+            debugLog(.gmail, "Done: \(report.summary)")
         } catch {
             state = .failed(error.localizedDescription)
+            debugLog(.error, "Gmail sync failed: \(error.localizedDescription)")
         }
     }
 }

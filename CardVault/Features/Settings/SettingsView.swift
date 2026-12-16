@@ -103,7 +103,12 @@ struct SettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: version)
-                    LabeledContent("Build phase", value: "6 and 7, Gmail")
+                    LabeledContent("Build phase", value: "11, polish")
+                    NavigationLink {
+                        DiagnosticsView()
+                    } label: {
+                        Label("Diagnostics", systemImage: "stethoscope")
+                    }
                 }
             }
             .navigationTitle("Settings")

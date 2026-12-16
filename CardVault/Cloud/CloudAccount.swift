@@ -100,6 +100,7 @@ final class CloudAccount {
             state = .signedOut
             if let signInError = error as? GIDSignInError, signInError.code == .canceled { return }
             errorMessage = error.localizedDescription
+            debugLog(.error, "Google sign-in failed: \(error.localizedDescription)")
         }
     }
 
@@ -127,6 +128,7 @@ final class CloudAccount {
         skippedSignIn = false
         syncStatus = .off
         state = .signedOut
+        debugLog(.sync, "Signed out; local data wiped")
     }
 
     private func authChanged(uid: String?, email: String?, name: String?) {
@@ -169,6 +171,7 @@ final class CloudAccount {
             }
         } catch {
             errorMessage = "Couldn't reach Firestore: \(error.localizedDescription)"
+            debugLog(.error, errorMessage ?? "")
             state = .signedOut
         }
     }
@@ -185,6 +188,7 @@ final class CloudAccount {
             startSync(uid: uid)
         } catch {
             errorMessage = error.localizedDescription
+            debugLog(.error, "Vault setup failed: \(error.localizedDescription)")
             state = .needsVaultSetup
         }
     }
@@ -203,9 +207,11 @@ final class CloudAccount {
             startSync(uid: uid)
         } catch VaultKey.Failure.wrongPassphrase {
             errorMessage = "That passphrase didn't open your vault."
+            debugLog(.sync, "Vault unlock: wrong passphrase")
             state = .needsVaultUnlock
         } catch {
             errorMessage = error.localizedDescription
+            debugLog(.error, "Vault unlock failed: \(error.localizedDescription)")
             state = .needsVaultUnlock
         }
     }
@@ -213,7 +219,10 @@ final class CloudAccount {
     private func startSync(uid: String) {
         guard let store else { return }
         let sync = FirestoreCardSync(uid: uid, store: store)
-        sync.onStatus = { [weak self] status in self?.syncStatus = status }
+        sync.onStatus = { [weak self] status in
+            self?.syncStatus = status
+            if case .failed(let message) = status { debugLog(.error, "Card sync: \(message)") }
+        }
         store.sync = sync
         cardSync = sync
         sync.start()
@@ -230,6 +239,7 @@ final class CloudAccount {
             bSync.start()
         }
         state = .ready
+        debugLog(.sync, "Vault open; syncing cards, transactions and benefits")
     }
 
     /// Pushes every local card again (the listener already keeps things in step; this is the manual nudge).

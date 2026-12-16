@@ -77,12 +77,26 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.cardvault.app.tests
         GENERATE_INFOPLIST_FILE: YES
+  CardVaultUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CardVaultUITests
+    dependencies:
+      - target: CardVault
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.cardvault.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: CardVault
 schemes:
   CardVault:
     build:
       targets:
         CardVault: all
         CardVaultTests: [test]
+        CardVaultUITests: [test]
     test:
       targets:
         - CardVaultTests
+        - CardVaultUITests

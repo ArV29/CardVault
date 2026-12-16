@@ -27,6 +27,15 @@ struct CardArtView: View {
     }
 
     private var card: CardFace { face }
+
+    /// What VoiceOver says: "HDFC Regalia Gold, Visa card, ending 1234, expires 08/29".
+    private var spokenLabel: String {
+        var parts = ["\(card.issuer) \(card.variant), \(card.network.rawValue.capitalized) card"]
+        let digits = CardNumber.digits(number ?? "")
+        if digits.count >= 4 { parts.append("ending \(digits.suffix(4).map { String($0) }.joined(separator: " "))") }
+        if let expiry { parts.append("expires \(expiry)") }
+        return parts.joined(separator: ", ")
+    }
     private var ink: Color { Color(hex: card.design.ink) }
 
     var body: some View {
@@ -53,7 +62,7 @@ struct CardArtView: View {
         }
         .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(card.issuer) \(card.variant) card")
+        .accessibilityLabel(spokenLabel)
     }
 
     private var content: some View {

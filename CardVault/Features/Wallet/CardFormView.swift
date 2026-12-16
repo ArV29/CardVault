@@ -104,6 +104,7 @@ struct CardFormView: View {
                         ForEach(catalog.cards) { Text($0.displayName).tag($0.key) }
                         Text("Other card").tag(Self.otherKey)
                     }
+                    .accessibilityIdentifier("cardPicker")
                     if isOther {
                         TextField("Bank, e.g. HDFC", text: $issuer)
                         TextField("Card name, e.g. Regalia Gold", text: $variant)

@@ -2,6 +2,22 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phase 11: polish
+
+- **Diagnostics** (`Core/DebugLog.swift`, `Features/Settings/DiagnosticsView.swift`): last 500 events in
+  `vault/debug-log.json`, written at most once a second. Logged: launch, wrong PIN count, vault open,
+  sign-out, sync failures, Gmail runs and their summary. Never numbers, merchants or secrets.
+  Settings → About → Diagnostics, with a filter, Copy and Clear.
+- **VoiceOver**: card art reads "Bank Card, Visa card, ending 1 2 3 4, expires 08/29"; donut slices and
+  monthly bars read their category or month and amount; limit panel, legend rows, Pay rows and Total due
+  read as single elements.
+- **UI tests** (`CardVaultUITests`): fresh vault → PIN twice → skip sign-in → all tabs; add an "Other card"
+  by hand and check it appears; wrong PIN rejected, right PIN unlocks after relaunch. The app wipes itself
+  only when launched with `-uiTestingReset` **on the simulator** (`#if targetEnvironment(simulator)`).
+  Stores are now created in `CardVaultApp.init` after that reset.
+- CI also runs `node bridge/test.js`.
+- README: keeping Sideloadly's 7-day signature refreshed, and what survives if it lapses.
+
 ## Phases 6 and 7: statements and transactions from Gmail
 
 **Bridge (`bridge/Code.gs`)**: a Google Apps Script web app the user deploys in their own account.
