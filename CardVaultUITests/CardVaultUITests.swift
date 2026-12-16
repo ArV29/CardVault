@@ -76,7 +76,7 @@ final class CardVaultUITests: XCTestCase {
         let app = launch(fresh: true)
         setUpNewVault(app)
 
-        let add = app.buttons["Add card"]
+        let add = app.buttons["Add card"].firstMatch   // toolbar and empty-state buttons share the label
         require(add, "Add card button", in: app, timeout: 10)
         add.tap()
 
