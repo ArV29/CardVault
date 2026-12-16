@@ -1,0 +1,66 @@
+name: CardVault
+options:
+  bundleIdPrefix: dev.cardvault
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""
+targets:
+  CardVault:
+    type: application
+    platform: iOS
+    sources:
+      - path: CardVault
+    info:
+      path: CardVault/Info.plist
+      properties:
+        CFBundleDisplayName: CardVault
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        NSFaceIDUsageDescription: CardVault uses Face ID to unlock your cards.
+        NSCameraUsageDescription: CardVault uses the camera to scan your cards.
+        LSApplicationQueriesSchemes:
+          - upi
+          - tez
+          - phonepe
+          - paytmmp
+          - credpay
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.cardvault.app
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+  CardVaultTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CardVaultTests
+    dependencies:
+      - target: CardVault
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.cardvault.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  CardVault:
+    build:
+      targets:
+        CardVault: all
+        CardVaultTests: [test]
+    test:
+      targets:
+        - CardVaultTests
