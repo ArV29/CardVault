@@ -2,11 +2,31 @@ import SwiftUI
 
 /// Original card artwork in each issuer's colours (no bank logos), at the real 85.6 x 54 mm ratio.
 struct CardArtView: View {
-    let card: CatalogCard
+    let face: CardFace
     var number: String?
     var holder: String?
     var expiry: String?
 
+    init(face: CardFace, number: String? = nil, holder: String? = nil, expiry: String? = nil) {
+        self.face = face
+        self.number = number
+        self.holder = holder
+        self.expiry = expiry
+    }
+
+    init(card: CatalogCard) {
+        self.init(face: card.face)
+    }
+
+    /// Your saved card, with its last four digits showing.
+    init(card: Card, secrets: CardSecrets? = nil) {
+        let number = secrets.map { CardNumber.formatted($0.number, network: card.network) }
+            ?? (card.last4.isEmpty ? nil : "\u{2022}\u{2022}\u{2022}\u{2022}  \(card.last4)")
+        let holder = secrets.flatMap { $0.holderName.isEmpty ? nil : $0.holderName }
+        self.init(face: card.face, number: number, holder: holder ?? (card.nickname.isEmpty ? nil : card.nickname), expiry: card.expiryText)
+    }
+
+    private var card: CardFace { face }
     private var ink: Color { Color(hex: card.design.ink) }
 
     var body: some View {
@@ -33,7 +53,7 @@ struct CardArtView: View {
         }
         .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(card.displayName) card")
+        .accessibilityLabel("\(card.issuer) \(card.variant) card")
     }
 
     private var content: some View {

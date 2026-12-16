@@ -3,6 +3,7 @@ import SwiftUI
 /// The four main tabs from the approved prototype. iOS 26 draws the tab bar in Liquid Glass.
 struct RootView: View {
     @State private var catalog = CatalogStore()
+    @State private var store = CardStore()
 
     var body: some View {
         TabView {
@@ -21,6 +22,7 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .environment(catalog)
+        .environment(store)
         .task { catalog.loadIfNeeded() }
     }
 }

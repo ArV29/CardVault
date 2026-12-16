@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Home tab: the due summary, the 3D card stack from the prototype, and the focused card's panel.
+/// Home tab: the due summary, the 3D stack of your cards, and the focused card's panel.
 struct WalletView: View {
-    @Environment(CatalogStore.self) private var catalog
+    @Environment(CardStore.self) private var store
     @State private var showSettings = false
+    @State private var showAdd = false
     @State private var path = NavigationPath()
     @Namespace private var zoom
 
@@ -11,7 +12,7 @@ struct WalletView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    ScreenHeader(title: "Wallet", subtitle: "\(catalog.cards.count) cards")
+                    ScreenHeader(title: "Wallet", subtitle: store.cards.isEmpty ? "No cards yet" : "\(store.cards.count) cards")
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 6) {
@@ -27,30 +28,32 @@ struct WalletView: View {
                         }
                     }
 
-                    HStack {
-                        Text("My cards")
-                            .font(.sectionTitle)
-                            .foregroundStyle(Theme.ink)
-                        Spacer()
-                        NavigationLink(value: WalletRoute.allCards) {
-                            Label("View all \(catalog.cards.count)", systemImage: "creditcard")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
+                    if store.cards.isEmpty {
+                        EmptyWallet { showAdd = true }
+                    } else {
+                        HStack {
+                            Text("My cards")
+                                .font(.sectionTitle)
+                                .foregroundStyle(Theme.ink)
+                            Spacer()
+                            NavigationLink(value: WalletRoute.allCards) {
+                                Label("View all \(store.cards.count)", systemImage: "creditcard")
+                                    .font(.subheadline.weight(.semibold))
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: .capsule)
                         }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
-                    }
-                    .padding(.top, 4)
+                        .padding(.top, 4)
 
-                    if !catalog.cards.isEmpty {
-                        CardStackView(cards: catalog.cards, zoom: zoom) { card in
-                            path.append(card)
+                        CardStackView(cards: store.cards, zoom: zoom) { card in
+                            path.append(card.id)
                         }
                     }
 
-                    if let error = catalog.loadError {
-                        Text("Catalog failed to load: \(error)")
+                    if let error = store.lastError {
+                        Text(error)
                             .font(.caption)
                             .foregroundStyle(Theme.due)
                     }
@@ -64,13 +67,12 @@ struct WalletView: View {
                     Button("Settings", systemImage: "gearshape") { showSettings = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add card", systemImage: "plus") {}
-                        .disabled(true)
+                    Button("Add card", systemImage: "plus") { showAdd = true }
                 }
             }
-            .navigationDestination(for: CatalogCard.self) { card in
-                CardPreviewView(card: card)
-                    .navigationTransition(.zoom(sourceID: card.id, in: zoom))
+            .navigationDestination(for: Card.ID.self) { id in
+                CardDetailView(cardID: id)
+                    .navigationTransition(.zoom(sourceID: id, in: zoom))
             }
             .navigationDestination(for: WalletRoute.self) { route in
                 switch route {
@@ -80,6 +82,9 @@ struct WalletView: View {
             .sheet(isPresented: $showSettings) {
                 SettingsView()
             }
+            .sheet(isPresented: $showAdd) {
+                CardFormView(editing: nil)
+            }
         }
     }
 }
@@ -88,114 +93,77 @@ enum WalletRoute: Hashable {
     case allCards
 }
 
-/// Every card in a scrolling list, the "View all" screen.
-struct AllCardsView: View {
-    @Environment(CatalogStore.self) private var catalog
+private struct EmptyWallet: View {
+    let add: () -> Void
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 16) {
-                ForEach(catalog.cards) { card in
-                    NavigationLink(value: card) {
-                        CardArtView(card: card)
-                    }
-                    .buttonStyle(.plain)
-                    .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                        content
-                            .scaleEffect(phase.isIdentity ? 1 : 0.94)
-                            .opacity(phase.isIdentity ? 1 : 0.75)
-                    }
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                Image(systemName: "creditcard.and.123")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                Text("Add your first card")
+                    .font(.sectionTitle)
+                    .foregroundStyle(Theme.ink)
+                Text("Pick one of your cards, then type its number, expiry, CVV and PIN. Everything is encrypted on this iPhone.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.ink2)
+                Button(action: add) {
+                    Label("Add card", systemImage: "plus")
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
                 }
+                .buttonStyle(.glassProminent)
             }
-            .padding(Theme.screenPadding)
         }
-        .background { AmbientBackground() }
-        .navigationTitle("All cards")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-/// Card detail preview: artwork, flip to the back, and the official product page.
-struct CardPreviewView: View {
-    let card: CatalogCard
-    @State private var flipped = false
+/// Every card in a list: tap to open, drag to reorder, swipe to delete.
+struct AllCardsView: View {
+    @Environment(CardStore.self) private var store
+    @State private var pendingDelete: Card?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                ZStack {
-                    CardArtView(card: card)
-                        .opacity(flipped ? 0 : 1)
-                    CardBackView(card: card)
-                        .opacity(flipped ? 1 : 0)
-                        .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-                }
-                .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                .onTapGesture {
-                    withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { flipped.toggle() }
-                }
-                .sensoryFeedback(.impact(weight: .light), trigger: flipped)
-
-                Text("Tap the card to flip it")
-                    .font(.caption)
-                    .foregroundStyle(Theme.ink3)
-                    .frame(maxWidth: .infinity)
-
-                GlassPanel {
-                    VStack(alignment: .leading, spacing: 12) {
-                        LabeledContent("Issuer", value: card.issuer)
-                        LabeledContent("Card", value: card.variant)
-                        LabeledContent("Network", value: card.network.rawValue.capitalized)
-                        Link(destination: card.productURL) {
-                            Label("Official product page", systemImage: "safari")
-                                .font(.body.weight(.semibold))
+        List {
+            ForEach(store.cards) { card in
+                NavigationLink(value: card.id) {
+                    HStack(spacing: 14) {
+                        CardArtView(card: card)
+                            .frame(width: 92)
+                            .allowsHitTesting(false)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(card.displayName)
+                                .font(.headline)
+                            Text(card.last4.isEmpty ? card.network.rawValue.capitalized : "\u{2022}\u{2022}\u{2022}\u{2022} \(card.last4)")
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(Theme.ink2)
                         }
                     }
-                    .foregroundStyle(Theme.ink)
+                    .padding(.vertical, 4)
                 }
-
-                ComingSoonPanel(
-                    symbol: "lock.shield",
-                    title: "Your card details",
-                    detail: "Number, CVV, PIN and extra fields are added after Face ID and encryption are in place.",
-                    phase: 2
-                )
+                .swipeActions {
+                    Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = card }
+                }
             }
-            .padding(Theme.screenPadding)
+            .onMove { from, to in try? store.move(from: from, to: to) }
         }
+        .scrollContentBackground(.hidden)
         .background { AmbientBackground() }
-        .navigationTitle(card.variant)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct CardBackView: View {
-    let card: CatalogCard
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            LinearGradient(
-                colors: [Color(hex: card.design.to), Color(hex: card.design.from)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            VStack(alignment: .leading, spacing: 14) {
-                Rectangle()
-                    .fill(.black.opacity(0.85))
-                    .frame(height: 40)
-                    .padding(.top, 22)
-                HStack {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(.white.opacity(0.85))
-                        .frame(height: 30)
-                    Text("CVV \u{2022}\u{2022}\u{2022}")
-                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Color(hex: card.design.ink))
-                }
-                .padding(.horizontal, 20)
+        .navigationTitle("All cards")
+        .toolbar { EditButton() }
+        .confirmationDialog(
+            "Delete \(pendingDelete?.displayName ?? "card")?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Delete card", role: .destructive) {
+                if let pendingDelete { try? store.delete(pendingDelete.id) }
+                pendingDelete = nil
             }
+        } message: {
+            Text("Its number, CVV, PIN and extra fields are removed from this iPhone.")
         }
-        .aspectRatio(1.586, contentMode: .fit)
-        .clipShape(.rect(cornerRadius: Theme.cardRadius))
     }
 }

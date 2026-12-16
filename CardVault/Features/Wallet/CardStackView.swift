@@ -4,11 +4,11 @@ import SwiftUI
 /// behind it, smaller and darker. Swipe the front card sideways to send it to the back,
 /// tap it to open, long-press for quick actions, or tap a dot to jump to a card.
 struct CardStackView: View {
-    let cards: [CatalogCard]
+    let cards: [Card]
     let zoom: Namespace.ID
-    let open: (CatalogCard) -> Void
+    let open: (Card) -> Void
 
-    @State private var order: [String] = []
+    @State private var order: [Card.ID] = []
     @State private var drag: CGSize = .zero
     @State private var isFlying = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,7 +19,7 @@ struct CardStackView: View {
     private static let dim: [Double] = [0, 0.22, 0.38, 0.5]
     private static let settle = Animation.spring(response: 0.42, dampingFraction: 0.64)
 
-    private var front: CatalogCard? {
+    private var front: Card? {
         order.first.flatMap { id in cards.first { $0.id == id } }
     }
 
@@ -50,7 +50,7 @@ struct CardStackView: View {
     }
 
     @ViewBuilder
-    private func slot(for card: CatalogCard) -> some View {
+    private func slot(for card: Card) -> some View {
         let index = order.firstIndex(of: card.id) ?? cards.count
         let depth = min(index, 3)
         let isFront = index == 0
@@ -74,9 +74,6 @@ struct CardStackView: View {
             .simultaneousGesture(swipe)
             .contextMenu {
                 Button("Open card", systemImage: "creditcard") { open(card) }
-                Link(destination: card.productURL) {
-                    Label("Official product page", systemImage: "safari")
-                }
                 Button("Move to back", systemImage: "square.3.layers.3d.down.backward") {
                     withAnimation(Self.settle) { sendToBack(card.id) }
                 }
@@ -147,12 +144,12 @@ struct CardStackView: View {
         order = order.filter(ids.contains) + ids.filter { !order.contains($0) }
     }
 
-    private func sendToBack(_ id: String) {
+    private func sendToBack(_ id: Card.ID) {
         guard let i = order.firstIndex(of: id) else { return }
         order.append(order.remove(at: i))
     }
 
-    private func bringToFront(_ id: String) {
+    private func bringToFront(_ id: Card.ID) {
         guard let i = order.firstIndex(of: id), i > 0 else { return }
         order = Array(order[i...] + order[..<i])
     }
@@ -160,7 +157,8 @@ struct CardStackView: View {
 
 /// Panel under the stack describing the front card, like the prototype's focus panel.
 private struct FocusPanel: View {
-    let card: CatalogCard
+    let card: Card
+    @Environment(CatalogStore.self) private var catalog
     let open: () -> Void
 
     var body: some View {
@@ -171,22 +169,24 @@ private struct FocusPanel: View {
                         Text(card.displayName)
                             .font(.headline)
                             .foregroundStyle(Theme.ink)
-                        Text(card.network.rawValue.capitalized)
+                        Text(card.last4.isEmpty ? card.network.rawValue.capitalized : "\u{2022}\u{2022}\u{2022}\u{2022} \(card.last4) \u{00B7} \(card.network.rawValue.capitalized)")
                             .font(.subheadline)
                             .foregroundStyle(Theme.ink2)
                     }
                     Spacer()
-                    Text("No bill yet")
+                    Text(card.expiryText.map { "Exp \($0)" } ?? "")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Theme.positive)
                 }
                 HStack {
                     Button("Details", action: open)
                         .buttonStyle(.glass)
-                    Link(destination: card.productURL) {
-                        Label("Product page", systemImage: "safari")
+                    if let url = catalog.cards.first(where: { $0.key == card.catalogKey })?.productURL {
+                        Link(destination: url) {
+                            Label("Product page", systemImage: "safari")
+                        }
+                        .buttonStyle(.glass)
                     }
-                    .buttonStyle(.glass)
                 }
             }
         }
