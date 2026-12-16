@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var confirmSignOut = false
     @State private var reminders = DueReminders.isEnabled
     @Environment(CardStore.self) private var store
+    @Environment(GmailSync.self) private var gmail
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -86,8 +87,15 @@ struct SettingsView: View {
                             account.skippedSignIn = false
                         }
                     }
-                    Label("Gmail connection: phase 6", systemImage: "envelope")
-                        .foregroundStyle(Theme.ink2)
+                    NavigationLink {
+                        GmailBridgeView()
+                    } label: {
+                        LabeledContent {
+                            Text(gmail.isConfigured ? "Connected" : "Not set up")
+                        } label: {
+                            Label("Gmail statements and alerts", systemImage: "envelope")
+                        }
+                    }
                 } header: {
                     Text("Account and sync")
                 } footer: {
@@ -95,7 +103,7 @@ struct SettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: version)
-                    LabeledContent("Build phase", value: "10, benefits")
+                    LabeledContent("Build phase", value: "6 and 7, Gmail")
                 }
             }
             .navigationTitle("Settings")

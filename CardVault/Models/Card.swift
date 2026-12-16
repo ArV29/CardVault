@@ -23,6 +23,8 @@ struct Card: Codable, Sendable, Identifiable, Hashable {
     var payURL: URL?
     var lastPaidAt: Date?
     var lastPaidAmount: Double?
+    /// Latest statement read from Gmail (phase 7).
+    var statement: StatementSummary?
     var createdAt = Date.now
     var updatedAt: Date?
     /// Wallet order; lower comes first.
@@ -48,6 +50,8 @@ struct CardSecrets: Codable, Sendable, Equatable {
     var pin: String = ""
     var holderName: String = ""
     var extras: [SecretField] = []
+    /// Password that opens this card's statement PDFs (banks often use name + birth date).
+    var statementPassword: String?
 }
 
 /// A custom secret, e.g. "Net banking ID" or "IPIN".

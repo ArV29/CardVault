@@ -2,6 +2,31 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phases 6 and 7: statements and transactions from Gmail
+
+**Bridge (`bridge/Code.gs`)**: a Google Apps Script web app the user deploys in their own account.
+`setup()` makes a random secret and stores it in Script Properties. `doPost` checks the secret and
+runs one of `ping`, `transactions`, `statements`. `parseAlert` is a set of plain regexes (amount after
+INR/Rs./₹, last 4 after "ending"/XX, merchant after "at"/"Info:"/"Merchant Name:", credit words) that
+skips OTPs, offers and statement emails. `node bridge/test.js`: 13 checks across HDFC, ICICI, SBI, Axis,
+HSBC, Amex and IDFC formats.
+
+**App**
+- `Core/Gmail/GmailBridge.swift`: config in the Keychain (only `https://script.google.com/macros/s/…/exec`
+  URLs accepted), POST client (follows Apps Script's redirect), `GmailMatcher` (last 4, bank breaks ties).
+- `Core/Gmail/GmailSync.swift`: pulls alerts and statements past a time cursor, runs on launch at most hourly.
+  A locked PDF holds the statement cursor back so it's retried after you add the password.
+- `Core/Gmail/StatementPDF.swift` (PDFKit unlock + text) and `StatementText.swift` (total, minimum,
+  due date, statement date; handles "Label: value" and table layouts by pairing runs of labels with
+  runs of values).
+- `TransactionStore.importAlerts`: key `gmail:<message id>`, also skips a twin of a CSV row.
+- `Card.statement`, `Card.amountDue`, `CardSecrets.statementPassword`.
+- UI: Settings → Gmail page, statement password on the card form, Wallet total due, Pay list amounts,
+  Pay sheet "Due" / "Min" chips with the amount prefilled, "Pull from Gmail" in Spends.
+
+Tests: `GmailTests.swift` (statement layouts, credit balance, response decoding, URL check, matcher,
+import de-duplication, amount due after payment).
+
 ## Phase 10: card benefits (2026-12-16)
 
 - `Models/Benefit.swift`, `Models/BenefitStore.swift`, `Cloud/FirestoreBenefitSync.swift`: benefits per card with kind, title, detail, source link, as-of date and origin; synced to `users/{uid}/benefits`.

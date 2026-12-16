@@ -27,7 +27,7 @@ enum DueReminders {
     static func plans(for cards: [Card], now: Date, calendar: Calendar = .current) -> [Plan] {
         var plans: [Plan] = []
         for card in cards {
-            guard let dueDay = card.dueDay,
+            guard let dueDay = card.effectiveDueDay,
                   !DueDates.isPaid(lastPaidAt: card.lastPaidAt, dueDay: dueDay, now: now, calendar: calendar) else { continue }
             let due = DueDates.next(dueDay: dueDay, from: now, calendar: calendar)
             for days in offsets {

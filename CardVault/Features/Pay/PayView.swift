@@ -16,7 +16,7 @@ struct PayView: View {
     private var rows: [Row] {
         let now = Date.now
         return store.cards.compactMap { card -> Row? in
-            guard let dueDay = card.dueDay else { return nil }
+            guard let dueDay = card.effectiveDueDay else { return nil }
             let due = DueDates.next(dueDay: dueDay, from: now)
             return Row(card: card, due: due,
                        daysLeft: DueDates.daysLeft(until: due, from: now),
@@ -25,7 +25,7 @@ struct PayView: View {
         .sorted { ($0.paid ? 1 : 0, $0.daysLeft) < ($1.paid ? 1 : 0, $1.daysLeft) }
     }
 
-    private var unscheduled: [Card] { store.cards.filter { $0.dueDay == nil } }
+    private var unscheduled: [Card] { store.cards.filter { $0.effectiveDueDay == nil } }
 
     var body: some View {
         NavigationStack {
@@ -82,9 +82,15 @@ struct PayView: View {
                 Text(row.card.displayName)
                     .font(.headline)
                     .foregroundStyle(Theme.ink)
-                Text("Due \(row.due.formatted(.dateTime.day().month(.abbreviated)))")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.ink2)
+                Group {
+                    if let due = row.card.amountDue, due > 0 {
+                        Text("\(inr(due)) · due \(row.due.formatted(.dateTime.day().month(.abbreviated)))")
+                    } else {
+                        Text("Due \(row.due.formatted(.dateTime.day().month(.abbreviated)))")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
             }
             Spacer()
             status(row)

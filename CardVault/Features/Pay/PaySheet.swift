@@ -31,9 +31,20 @@ struct PaySheet: View {
         NavigationStack {
             if let card {
                 content(card)
+                    .onAppear {
+                        if amountText.isEmpty, let due = card.amountDue, due > 0 {
+                            amountText = PaymentLinks.format(due).replacingOccurrences(of: ",", with: "")
+                        }
+                    }
             }
         }
         .presentationDetents([.large])
+    }
+
+    private func amountChip(_ title: String, value: Double) -> some View {
+        Button(title) { amountText = PaymentLinks.format(value).replacingOccurrences(of: ",", with: "") }
+            .font(.footnote.weight(.semibold))
+            .buttonStyle(.glass)
     }
 
     private func content(_ card: Card) -> some View {
@@ -58,9 +69,25 @@ struct PaySheet: View {
                                 .keyboardType(.decimalPad)
                                 .foregroundStyle(Theme.ink)
                         }
-                        Text("Total and minimum due fill in automatically once statements are imported (phase 6).")
-                            .font(.caption)
-                            .foregroundStyle(Theme.ink3)
+                        if let statement = card.statement {
+                            HStack(spacing: 8) {
+                                if let due = card.amountDue, due > 0 {
+                                    amountChip("Due \(inr(due))", value: due)
+                                }
+                                if let minimum = statement.minimumDue, minimum > 0, card.amountDue ?? 0 > 0 {
+                                    amountChip("Min \(inr(minimum))", value: minimum)
+                                }
+                            }
+                            if let dueDate = statement.dueDate {
+                                Text("Statement of \(statement.asOf.formatted(.dateTime.day().month(.abbreviated))), due \(dueDate.formatted(.dateTime.day().month(.abbreviated).year()))")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.ink3)
+                            }
+                        } else {
+                            Text("Total and minimum due fill in once this card's statement comes in from Gmail.")
+                                .font(.caption)
+                                .foregroundStyle(Theme.ink3)
+                        }
                     }
                 }
 

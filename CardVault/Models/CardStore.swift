@@ -91,6 +91,19 @@ final class CardStore {
         sync?.upsert([cards[i]])
     }
 
+    /// Saves the latest statement for a card. Older statements than the one already stored are ignored.
+    @discardableResult
+    func setStatement(_ statement: StatementSummary, for id: Card.ID) throws -> Bool {
+        guard let i = cards.firstIndex(where: { $0.id == id }) else { return false }
+        if let current = cards[i].statement,
+           current.asOf > statement.asOf || current.sourceID == statement.sourceID { return false }
+        cards[i].statement = statement
+        cards[i].updatedAt = .now
+        try persist()
+        sync?.upsert([cards[i]])
+        return true
+    }
+
     // MARK: Sync and keys
 
     /// Replace the local list with what Firestore holds.

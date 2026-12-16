@@ -76,6 +76,32 @@ final class TransactionStore {
         return added.count
     }
 
+    /// Adds card alerts pulled from Gmail. Each email is added once (keyed by its Gmail id), and an
+    /// alert that matches a row you already imported from CSV (same date, amount and merchant) is skipped.
+    func importAlerts(_ alerts: [(cardID: UUID, alert: BridgeAlert)]) throws -> Int {
+        guard let crypto = cryptoProvider() else { throw CryptoService.Failure.badBox }
+        var seen = Set(transactions.compactMap(\.dedupeKey))
+        var added: [Transaction] = []
+        for (cardID, alert) in alerts {
+            let contentKey = SpendAnalyzer.dedupeKey(date: alert.when, amount: alert.signedAmount, merchant: alert.merchant)
+            guard !seen.contains(alert.id), !seen.contains(contentKey) else { continue }
+            let txn = Transaction(
+                cardID: cardID, date: alert.when, amount: alert.signedAmount,
+                category: alert.credit ? .payment : Categorizer.category(for: alert.merchant),
+                sealedMerchant: try crypto.seal(alert.merchant),
+                source: .email, dedupeKey: alert.id, updatedAt: .now
+            )
+            seen.insert(alert.id)
+            seen.insert(contentKey)
+            merchantCache[txn.id] = alert.merchant
+            added.append(txn)
+        }
+        transactions += added
+        sortAndPersist()
+        if !added.isEmpty { sync?.upsert(added) }
+        return added.count
+    }
+
     func setCategory(_ category: SpendCategory, for id: UUID) {
         guard let i = transactions.firstIndex(where: { $0.id == id }) else { return }
         transactions[i].category = category

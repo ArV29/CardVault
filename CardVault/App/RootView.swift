@@ -22,6 +22,10 @@ struct RootView: View {
 
 /// The four main tabs from the approved prototype. iOS 26 draws the tab bar in Liquid Glass.
 struct MainTabs: View {
+    @Environment(GmailSync.self) private var gmail
+    @Environment(CardStore.self) private var cards
+    @Environment(TransactionStore.self) private var transactions
+
     var body: some View {
         TabView {
             Tab("Wallet", systemImage: "creditcard.fill") {
@@ -38,5 +42,6 @@ struct MainTabs: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .task { await gmail.runIfDue(cards: cards, transactions: transactions) }
     }
 }

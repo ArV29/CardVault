@@ -29,6 +29,7 @@ struct CardFormView: View {
     @State private var statementDay = 0
     @State private var dueDay = 0
     @State private var extras: [SecretField] = []
+    @State private var statementPassword = ""
     @State private var upiID = ""
     @State private var payPage = ""
     @State private var payMobile = UserDefaults.standard.string(forKey: "pay.mobile") ?? ""
@@ -231,6 +232,17 @@ struct CardFormView: View {
                 }
 
                 Section {
+                    TextField("e.g. RAHU0512", text: $statementPassword)
+                        .font(.system(.body, design: .monospaced))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Statement PDF password")
+                } footer: {
+                    Text("Lets the Gmail sync open this card's statement. Banks usually use the first 4 letters of your name plus your birth date (DDMM); the statement email says which.")
+                }
+
+                Section {
                     ForEach($extras) { $field in
                         VStack(alignment: .leading, spacing: 6) {
                             TextField("Label, e.g. Net banking ID", text: $field.label)
@@ -299,6 +311,7 @@ struct CardFormView: View {
         pin = secrets.pin
         holder = secrets.holderName
         extras = secrets.extras
+        statementPassword = secrets.statementPassword ?? ""
         limit = card.creditLimit.map(String.init) ?? ""
         statementDay = card.statementDay ?? 0
         dueDay = card.dueDay ?? 0
@@ -339,7 +352,8 @@ struct CardFormView: View {
             cvv: cvv.trimmingCharacters(in: .whitespaces),
             pin: pin.trimmingCharacters(in: .whitespaces),
             holderName: holder.trimmingCharacters(in: .whitespaces),
-            extras: extras.filter { !$0.label.isEmpty || !$0.value.isEmpty }
+            extras: extras.filter { !$0.label.isEmpty || !$0.value.isEmpty },
+            statementPassword: statementPassword.isEmpty ? nil : statementPassword
         )
         do {
             try store.save(card, secrets: secrets)

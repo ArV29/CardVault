@@ -8,6 +8,7 @@ struct CardVaultApp: App {
     @State private var account = CloudAccount()
     @State private var transactions: TransactionStore
     @State private var benefits = BenefitStore()
+    @State private var gmail = GmailSync()
 
     init() {
         CloudAccount.configureFirebase()
@@ -25,6 +26,7 @@ struct CardVaultApp: App {
                 .environment(account)
                 .environment(transactions)
                 .environment(benefits)
+                .environment(gmail)
                 .tint(Theme.accent)
                 .task {
                     catalog.loadIfNeeded()

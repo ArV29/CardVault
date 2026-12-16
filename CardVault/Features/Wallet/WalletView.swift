@@ -8,6 +8,18 @@ struct WalletView: View {
     @State private var path = NavigationPath()
     @Namespace private var zoom
 
+    private var withStatements: [Card] { store.cards.filter { $0.statement != nil } }
+    private var totalDue: Double { withStatements.compactMap(\.amountDue).reduce(0, +) }
+    private var nextDue: (card: Card, date: Date)? {
+        withStatements
+            .compactMap { card -> (card: Card, date: Date)? in
+                guard let date = card.statement?.dueDate else { return nil }
+                return (card: card, date: date)
+            }
+            .filter { ($0.card.amountDue ?? 0) > 0 && $0.date >= Calendar.current.startOfDay(for: .now) }
+            .min { $0.date < $1.date }
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
@@ -19,12 +31,22 @@ struct WalletView: View {
                             Text("Total due")
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.ink2)
-                            Text("\u{20B9}0")
+                            Text(inr(totalDue))
                                 .font(.amount(44))
                                 .foregroundStyle(Theme.ink)
-                            Text("Bills appear here once statements are imported.")
-                                .font(.caption)
-                                .foregroundStyle(Theme.ink3)
+                                .contentTransition(.numericText(value: totalDue))
+                                .animation(.snappy, value: totalDue)
+                            Group {
+                                if withStatements.isEmpty {
+                                    Text("Bills appear here once statements come in from Gmail (Settings, Gmail).")
+                                } else if let next = nextDue {
+                                    Text("Next: \(next.card.displayName), \(next.date.formatted(.dateTime.day().month(.abbreviated))) · from \(withStatements.count) statement\(withStatements.count == 1 ? "" : "s")")
+                                } else {
+                                    Text("All paid · from \(withStatements.count) statement\(withStatements.count == 1 ? "" : "s")")
+                                }
+                            }
+                            .font(.caption)
+                            .foregroundStyle(Theme.ink3)
                         }
                     }
 

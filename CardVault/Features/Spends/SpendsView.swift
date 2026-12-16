@@ -5,6 +5,7 @@ import SwiftUI
 struct SpendsView: View {
     @Environment(CardStore.self) private var cards
     @Environment(TransactionStore.self) private var store
+    @Environment(GmailSync.self) private var gmail
 
     enum Period: String, CaseIterable, Identifiable {
         case month = "This month", quarter = "3 months", half = "6 months", year = "12 months"
@@ -75,6 +76,12 @@ struct SpendsView: View {
                     Menu {
                         Button("Add a transaction", systemImage: "plus") { showAdd = true }
                         Button("Import CSV from netbanking", systemImage: "square.and.arrow.down") { showImport = true }
+                        if gmail.isConfigured {
+                            Button("Pull from Gmail", systemImage: "envelope.arrow.triangle.branch") {
+                                Task { await gmail.run(cards: cards, transactions: store) }
+                            }
+                            .disabled(gmail.state == .running)
+                        }
                     } label: {
                         Image(systemName: "plus")
                     }
