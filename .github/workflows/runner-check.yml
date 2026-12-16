@@ -1,0 +1,14 @@
+name: Runner check
+
+on: workflow_dispatch
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - run: uname -a && (xcodebuild -version || true)
