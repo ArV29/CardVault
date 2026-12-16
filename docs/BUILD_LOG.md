@@ -16,6 +16,14 @@ What was built, the commands that ran, and why. Newest first.
   only when launched with `-uiTestingReset` **on the simulator** (`#if targetEnvironment(simulator)`).
   Stores are now created in `CardVaultApp.init` after that reset.
 - CI also runs `node bridge/test.js`.
+- Getting UI tests green took three CI runs:
+  1. All 3 failed after the PIN: tests were built with `CODE_SIGNING_ALLOWED=NO`, and an unsigned simulator
+     app can't use the Keychain, so the PIN never saved. Test builds are now ad-hoc signed
+     (`CODE_SIGN_IDENTITY=-`); the iPhone build stays unsigned for Sideloadly. LockView now shows an
+     error if the PIN can't be saved instead of silently ignoring it.
+  2. Add-card test: "Add card" matched two buttons (toolbar and empty state); fixed with `.firstMatch`.
+     CI now keeps the full test trace, and uploads the result bundle when tests fail.
+  3. Green: 67 unit tests + 3 UI tests (run 49883535596).
 - README: keeping Sideloadly's 7-day signature refreshed, and what survives if it lapses.
 
 ## Phases 6 and 7: statements and transactions from Gmail
