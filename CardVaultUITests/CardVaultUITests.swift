@@ -37,6 +37,15 @@ final class CardVaultUITests: XCTestCase {
         if skip.waitForExistence(timeout: 5) { skip.tap() }
     }
 
+    /// Waits for an element; on failure prints the screen's element tree to the log, so CI shows what was there.
+    @MainActor
+    private func require(_ element: XCUIElement, _ what: String, in app: XCUIApplication, timeout: TimeInterval = 5) {
+        if !element.waitForExistence(timeout: timeout) {
+            print("---- \(what) not found. Screen:\n\(app.debugDescription)")
+            XCTFail("\(what) not found")
+        }
+    }
+
     @MainActor
     private func scrollUntilVisible(_ element: XCUIElement, in app: XCUIApplication) {
         var tries = 0
@@ -68,32 +77,35 @@ final class CardVaultUITests: XCTestCase {
         setUpNewVault(app)
 
         let add = app.buttons["Add card"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        require(add, "Add card button", in: app, timeout: 10)
         add.tap()
 
         let picker = app.buttons["cardPicker"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        require(picker, "Card picker", in: app)
         picker.tap()
         let other = app.buttons["Other card"]
-        XCTAssertTrue(other.waitForExistence(timeout: 5))
+        require(other, "Other card menu item", in: app)
         other.tap()
 
         let bank = app.textFields["Bank, e.g. HDFC"]
-        XCTAssertTrue(bank.waitForExistence(timeout: 5))
+        require(bank, "Bank field", in: app)
         bank.tap()
         bank.typeText("Test Bank")
 
         let number = app.textFields["Card number"]
         scrollUntilVisible(number, in: app)
+        require(number, "Card number field", in: app)
         number.tap()
         number.typeText("4111111111111111")
 
-        app.navigationBars.buttons["Save"].tap()
+        let save = app.navigationBars.buttons["Save"]
+        require(save, "Save button", in: app)
+        save.tap()
 
-        XCTAssertTrue(app.staticTexts["1 card"].waitForExistence(timeout: 10))
+        require(app.staticTexts["1 card"], "Wallet subtitle '1 card'", in: app, timeout: 10)
         let card = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "ending 1 1 1 1")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "Card art should read out its last four digits")
+        require(card, "Card art reading out its last four digits", in: app)
     }
 
     @MainActor
