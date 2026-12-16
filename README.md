@@ -37,6 +37,15 @@ follow the plan in the project doc.
 4. On the iPhone: Settings → General → VPN & Device Management → your Apple ID → **Trust**.
 5. A free Apple ID signature lasts **7 days**. Re-run Sideloadly before it expires (Sideloadly can auto-refresh when the PC and phone share Wi-Fi). Data in the app is kept across re-signs.
 
+## Building on a Mac
+
+The cloud build stays the default, but the project opens in Xcode as-is:
+
+1. Install **Xcode 26** from the Mac App Store and open it once to finish setup.
+2. `brew install xcodegen`, then in this folder run `xcodegen generate` (re-run it whenever files are added or `project.yml` changes).
+3. Open `CardVault.xcodeproj`, pick a simulator, and press Run. Tests: Product → Test.
+4. To run on your iPhone: Xcode → Settings → Accounts → add your Apple ID (free). Select the CardVault target → Signing & Capabilities → Team: your Personal Team. Plug in the iPhone and press Run. Free signing still lasts 7 days, but re-installing from Xcode takes one click.
+
 ## Secrets
 
 `GoogleService-Info.plist`, `.clasp.json` and `.env` are git-ignored. Never commit them.
