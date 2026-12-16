@@ -4,12 +4,12 @@ import Testing
 struct CardTextParserTests {
     @Test func readsATypicalCardFront() {
         let scan = CardTextParser.parse([
-            "HDFC BANK", "Regalia Gold", "4111 1111 1111 1111", "VALID FROM 03/24", "VALID THRU 03/29", "ARYAN R VAIDYA", "VISA",
+            "HDFC BANK", "Regalia Gold", "4111 1111 1111 1111", "VALID FROM 03/24", "VALID THRU 03/29", "RAHUL K MEHTA", "VISA",
         ])
         #expect(scan.number == "4111111111111111")
         #expect(scan.expiryMonth == 3)
         #expect(scan.expiryYear == 2029)
-        #expect(scan.holderName == "ARYAN R VAIDYA")
+        #expect(scan.holderName == "RAHUL K MEHTA")
     }
 
     @Test func joinsANumberSplitAcrossLines() {
@@ -25,7 +25,7 @@ struct CardTextParserTests {
     }
 
     @Test func fixesLetterOForZero() {
-        #expect(CardTextParser.number(in: ["4111 1111 1111 1111".replacingOccurrences(of: "0", with: "O")]) == "4111111111111111")
+        #expect(CardTextParser.number(in: ["4OOO OOOO OOOO OOO2"]) == "4000000000000002")
     }
 
     @Test func readsFourDigitYears() {

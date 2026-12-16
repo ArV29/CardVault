@@ -68,7 +68,7 @@ enum CardTextParser {
 
     /// MM/YY or MM/YYYY. When a card shows "valid from" and "valid thru", the later date wins.
     static func expiry(in lines: [String]) -> (month: Int, year: Int)? {
-        let pattern = /(?<!\d)(0[1-9]|1[0-2])\s?[\/\-]\s?(\d{4}|\d{2})(?!\d)/
+        let pattern = /(?:^|\D)(0[1-9]|1[0-2])\s?[\/\-]\s?(\d{4}|\d{2})(?!\d)/
         var found: [(month: Int, year: Int)] = []
         for line in lines {
             for match in line.matches(of: pattern) {
