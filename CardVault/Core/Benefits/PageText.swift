@@ -22,7 +22,7 @@ enum PageText {
         return text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
-    /// Lines that mention a benefit keyword (plus the line after, which often holds the number), up to `budget` characters.
+    /// Lines that mention a benefit keyword (plus the next line when it holds a number), up to `budget` characters.
     static func benefitFocused(_ text: String, budget: Int = 9_000) -> String {
         let lines = text.split(separator: "\n").map(String.init)
         var keep = IndexSet()
@@ -30,7 +30,7 @@ enum PageText {
             let lower = line.lowercased()
             if keywords.contains(where: lower.contains) {
                 keep.insert(i)
-                if i + 1 < lines.count { keep.insert(i + 1) }
+                if i + 1 < lines.count, lines[i + 1].contains(where: \.isNumber) { keep.insert(i + 1) }
             }
         }
         var out = ""
