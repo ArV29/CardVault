@@ -17,7 +17,7 @@ jobs:
     name: Test and build unsigned IPA
     # macos-26 runners were not being assigned to this account; macos-15 ships Xcode 26.
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +25,27 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
+
+      - name: Add Firebase config from secret
+        env:
+          PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -n "$PLIST" ]; then
+            case "$PLIST" in
+              "<?xml"*|"<!DOCTYPE"*|"<plist"*) printf '%s' "$PLIST" > CardVault/GoogleService-Info.plist ;;
+              *) printf '%s' "$PLIST" | base64 --decode > CardVault/GoogleService-Info.plist ;;
+            esac
+            plutil -lint CardVault/GoogleService-Info.plist
+          else
+            echo "::notice::GOOGLE_SERVICE_INFO_PLIST secret not set; building without cloud sync."
+          fi
+          ./scripts/firebase-config.sh
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: SourcePackages
+          key: spm-${{ hashFiles('project.yml') }}
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -51,6 +72,8 @@ jobs:
             -scheme CardVault \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/test \
+            -clonedSourcePackagesDirPath SourcePackages \
+            -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO | tail -n 200
 
       - name: Build unsigned app for iPhone
@@ -63,6 +86,8 @@ jobs:
             -sdk iphoneos \
             -destination "generic/platform=iOS" \
             -derivedDataPath build/device \
+            -clonedSourcePackagesDirPath SourcePackages \
+            -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" | tail -n 200

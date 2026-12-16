@@ -3,12 +3,27 @@ import SwiftUI
 @main
 struct CardVaultApp: App {
     @State private var lock = AppLock()
+    @State private var catalog = CatalogStore()
+    @State private var store = CardStore()
+    @State private var account = CloudAccount()
+
+    init() {
+        CloudAccount.configureFirebase()
+    }
 
     var body: some Scene {
         WindowGroup {
             LockGate()
                 .environment(lock)
+                .environment(catalog)
+                .environment(store)
+                .environment(account)
                 .tint(Theme.accent)
+                .task {
+                    catalog.loadIfNeeded()
+                    account.attach(store: store)
+                }
+                .onOpenURL { account.handle(url: $0) }
         }
     }
 }

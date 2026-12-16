@@ -1,10 +1,27 @@
 import SwiftUI
 
-/// The four main tabs from the approved prototype. iOS 26 draws the tab bar in Liquid Glass.
+/// After unlocking: sign-in and vault screens when needed, otherwise the four tabs.
 struct RootView: View {
-    @State private var catalog = CatalogStore()
-    @State private var store = CardStore()
+    @Environment(CloudAccount.self) private var account
 
+    var body: some View {
+        switch account.state {
+        case .signedOut where !account.skippedSignIn:
+            SignInView()
+        case .working(let message):
+            WorkingView(message: message)
+        case .needsVaultSetup:
+            VaultPassphraseView(mode: .create)
+        case .needsVaultUnlock:
+            VaultPassphraseView(mode: .unlock)
+        default:
+            MainTabs()
+        }
+    }
+}
+
+/// The four main tabs from the approved prototype. iOS 26 draws the tab bar in Liquid Glass.
+struct MainTabs: View {
     var body: some View {
         TabView {
             Tab("Wallet", systemImage: "creditcard.fill") {
@@ -21,8 +38,5 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
-        .environment(catalog)
-        .environment(store)
-        .task { catalog.loadIfNeeded() }
     }
 }

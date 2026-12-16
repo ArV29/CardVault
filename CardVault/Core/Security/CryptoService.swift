@@ -16,9 +16,10 @@ struct CryptoService: Sendable {
         self.key = key
     }
 
+    private static let account = "vault.dataKey"
+
     /// The app's data key from the Keychain, created on first use.
     static func live() throws -> CryptoService {
-        let account = "vault.dataKey"
         if let data = try Keychain.read(account) {
             return CryptoService(key: SymmetricKey(data: data))
         }
@@ -26,6 +27,20 @@ struct CryptoService: Sendable {
         try Keychain.write(key.withUnsafeBytes { Data($0) }, for: account)
         return CryptoService(key: key)
     }
+
+    /// Replaces this iPhone's data key, e.g. with the one restored from your vault passphrase.
+    static func install(keyData: Data) throws -> CryptoService {
+        try Keychain.write(keyData, for: account)
+        return CryptoService(key: SymmetricKey(data: keyData))
+    }
+
+    /// Forgets the data key (on sign-out). A new one is made on next use.
+    static func forgetKey() {
+        Keychain.delete(account)
+    }
+
+    var keyData: Data { key.withUnsafeBytes { Data($0) } }
+    var keyID: String { VaultKey.keyID(of: keyData) }
 
     func seal(_ data: Data) throws -> Data {
         guard let combined = try AES.GCM.seal(data, using: key).combined else { throw Failure.badBox }

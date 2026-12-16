@@ -1,15 +1,25 @@
 import Foundation
 
+/// Where card changes go besides this iPhone (Firestore once you're signed in).
+@MainActor
+protocol CardSyncing: AnyObject {
+    func upsert(_ cards: [Card])
+    func delete(_ id: Card.ID)
+}
+
 /// Your cards on this iPhone: a JSON file in Application Support with iOS file protection,
-/// and every secret already sealed with AES-GCM before it gets there. Firestore sync arrives in phase 3.
+/// and every secret already sealed with AES-GCM before it gets there.
+/// When you're signed in, every change is also written to Firestore and
+/// the Firestore copy (with its offline cache) becomes the source of truth.
 @MainActor
 @Observable
 final class CardStore {
     private(set) var cards: [Card] = []
     private(set) var lastError: String?
+    private(set) var crypto: CryptoService?
 
+    @ObservationIgnored weak var sync: CardSyncing?
     private let fileURL: URL
-    private let crypto: CryptoService?
 
     init(fileURL: URL = CardStore.defaultURL, crypto: CryptoService? = try? .live()) {
         self.fileURL = fileURL
@@ -43,24 +53,61 @@ final class CardStore {
         guard let crypto else { throw CryptoService.Failure.badBox }
         var card = card
         card.sealedSecrets = try crypto.seal(json: secrets)
-        let digits = CardNumber.digits(secrets.number)
-        card.last4 = String(digits.suffix(4))
+        card.last4 = String(CardNumber.digits(secrets.number).suffix(4))
+        card.updatedAt = .now
         if let i = cards.firstIndex(where: { $0.id == card.id }) {
             cards[i] = card
         } else {
+            card.sortIndex = (cards.compactMap(\.sortIndex).max() ?? Double(cards.count)) + 1
             cards.append(card)
         }
         try persist()
+        sync?.upsert([card])
     }
 
     func delete(_ id: Card.ID) throws {
         cards.removeAll { $0.id == id }
         try persist()
+        sync?.delete(id)
     }
 
     func move(from source: IndexSet, to destination: Int) throws {
         cards.move(fromOffsets: source, toOffset: destination)
+        for i in cards.indices {
+            cards[i].sortIndex = Double(i)
+            cards[i].updatedAt = .now
+        }
         try persist()
+        sync?.upsert(cards)
+    }
+
+    // MARK: Sync and keys
+
+    /// Replace the local list with what Firestore holds.
+    func applyRemote(_ remote: [Card]) {
+        cards = remote.sorted { ($0.sortIndex ?? 0, $0.createdAt) < ($1.sortIndex ?? 0, $1.createdAt) }
+        try? persist()
+    }
+
+    /// Re-encrypts every card with a new data key (the one restored from your vault), then uses it from now on.
+    func adopt(_ newCrypto: CryptoService) throws {
+        if let old = crypto, old.keyID != newCrypto.keyID {
+            for i in cards.indices {
+                let secrets = try old.open(json: cards[i].sealedSecrets, as: CardSecrets.self)
+                cards[i].sealedSecrets = try newCrypto.seal(json: secrets)
+                cards[i].updatedAt = .now
+            }
+            try persist()
+        }
+        crypto = newCrypto
+    }
+
+    /// Removes every card and the data key from this iPhone (after sign-out; they stay in your cloud account).
+    func wipe() {
+        cards = []
+        try? FileManager.default.removeItem(at: fileURL)
+        CryptoService.forgetKey()
+        crypto = try? .live()
     }
 
     // MARK: File

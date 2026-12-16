@@ -42,9 +42,15 @@ follow the plan in the project doc.
 The cloud build stays the default, but the project opens in Xcode as-is:
 
 1. Install **Xcode 26** from the Mac App Store and open it once to finish setup.
-2. `brew install xcodegen`, then in this folder run `xcodegen generate` (re-run it whenever files are added or `project.yml` changes).
+2. `brew install xcodegen`. Put `GoogleService-Info.plist` in `CardVault/` (from the Firebase console; git-ignored), then run `./scripts/firebase-config.sh` and `xcodegen generate` (re-run generate whenever files are added or `project.yml` changes).
 3. Open `CardVault.xcodeproj`, pick a simulator, and press Run. Tests: Product → Test.
 4. To run on your iPhone: Xcode → Settings → Accounts → add your Apple ID (free). Select the CardVault target → Signing & Capabilities → Team: your Personal Team. Plug in the iPhone and press Run. Free signing still lasts 7 days, but re-installing from Xcode takes one click.
+
+## Firebase (phase 3)
+
+- Project `cardvault-715fb`: Authentication with Google, Cloud Firestore in asia-south1, iOS app `dev.cardvault.app`.
+- CI reads the config from the `GOOGLE_SERVICE_INFO_PLIST` repository secret (the plist's text, or its base64).
+- Security rules live in `firebase/firestore.rules`: paste them into Firestore → Rules and Publish.
 
 ## Secrets
 

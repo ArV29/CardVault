@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppLock.self) private var lock
+    @Environment(CloudAccount.self) private var account
+    @State private var confirmSignOut = false
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -45,16 +47,50 @@ struct SettingsView: View {
                 } footer: {
                     Text("Your PIN is never stored, only a salted hash of it, kept in this iPhone's Keychain.")
                 }
-                Section("Account and sync") {
-                    Label("Google sign-in: phase 3", systemImage: "person.crop.circle")
+                Section {
+                    switch account.state {
+                    case .unavailable:
+                        Label("Cloud sync isn't set up in this build", systemImage: "icloud.slash")
+                            .foregroundStyle(Theme.ink2)
+                    case .ready:
+                        LabeledContent {
+                            Text(account.email ?? "")
+                        } label: {
+                            Label(account.displayName ?? "Google account", systemImage: "person.crop.circle.fill")
+                        }
+                        Label(account.syncStatus.label, systemImage: "arrow.triangle.2.circlepath.icloud")
+                            .foregroundStyle(Theme.ink2)
+                        Button("Sync now", systemImage: "arrow.clockwise") { account.syncNow() }
+                        Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                            confirmSignOut = true
+                        }
+                    default:
+                        Button("Sign in with Google", systemImage: "person.crop.circle.badge.plus") {
+                            dismiss()
+                            account.skippedSignIn = false
+                        }
+                    }
                     Label("Gmail connection: phase 6", systemImage: "envelope")
+                        .foregroundStyle(Theme.ink2)
+                } header: {
+                    Text("Account and sync")
+                } footer: {
+                    Text("Cards sync to Firestore under your account only. Secrets are encrypted on this iPhone first.")
                 }
                 Section("About") {
                     LabeledContent("Version", value: version)
-                    LabeledContent("Build phase", value: "1, app lock")
+                    LabeledContent("Build phase", value: "3, cloud sync")
                 }
             }
             .navigationTitle("Settings")
+            .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+                Button("Sign out", role: .destructive) {
+                    account.signOut()
+                    dismiss()
+                }
+            } message: {
+                Text("Your cards stay in your account and are removed from this iPhone. Signing in again needs your vault passphrase.")
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

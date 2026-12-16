@@ -18,6 +18,9 @@ struct Card: Codable, Sendable, Identifiable, Hashable {
     var statementDay: Int?
     var dueDay: Int?
     var createdAt = Date.now
+    var updatedAt: Date?
+    /// Wallet order; lower comes first.
+    var sortIndex: Double?
     var sealedSecrets: Data
 
     var displayName: String { nickname.isEmpty ? "\(issuer) \(variant)" : nickname }

@@ -1,0 +1,5 @@
+// Values the Info.plist reads at build time. Real values come from Secrets.xcconfig,
+// which scripts/firebase-config.sh writes from GoogleService-Info.plist (git-ignored).
+REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured
+
+#include? "Secrets.xcconfig"

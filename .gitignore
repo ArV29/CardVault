@@ -12,3 +12,5 @@ xcuserdata/
 GoogleService-Info.plist
 .clasp.json
 .env
+Config/Secrets.xcconfig
+SourcePackages
