@@ -1,19 +1,21 @@
 import SwiftUI
 
-/// Home tab. In phase 0 it shows your 11 cards from the catalog as a preview of the designs.
+/// Home tab: the due summary, the 3D card stack from the prototype, and the focused card's panel.
 struct WalletView: View {
     @Environment(CatalogStore.self) private var catalog
     @State private var showSettings = false
+    @State private var path = NavigationPath()
+    @Namespace private var zoom
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ScreenHeader(title: "Wallet", subtitle: "\(catalog.cards.count) cards")
 
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Due in the next 30 days")
+                            Text("Total due")
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.ink2)
                             Text("\u{20B9}0")
@@ -25,23 +27,25 @@ struct WalletView: View {
                         }
                     }
 
-                    Text("Your cards")
-                        .font(.sectionTitle)
-                        .foregroundStyle(Theme.ink)
-                        .padding(.top, 4)
+                    HStack {
+                        Text("My cards")
+                            .font(.sectionTitle)
+                            .foregroundStyle(Theme.ink)
+                        Spacer()
+                        NavigationLink(value: WalletRoute.allCards) {
+                            Label("View all \(catalog.cards.count)", systemImage: "creditcard")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                    }
+                    .padding(.top, 4)
 
-                    LazyVStack(spacing: 16) {
-                        ForEach(catalog.cards) { card in
-                            NavigationLink(value: card) {
-                                CardArtView(card: card)
-                            }
-                            .buttonStyle(.plain)
-                            .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                                content
-                                    .scaleEffect(phase.isIdentity ? 1 : 0.94)
-                                    .opacity(phase.isIdentity ? 1 : 0.75)
-                                    .rotation3DEffect(.degrees(phase.value * -8), axis: (x: 1, y: 0, z: 0))
-                            }
+                    if !catalog.cards.isEmpty {
+                        CardStackView(cards: catalog.cards, zoom: zoom) { card in
+                            path.append(card)
                         }
                     }
 
@@ -66,11 +70,48 @@ struct WalletView: View {
             }
             .navigationDestination(for: CatalogCard.self) { card in
                 CardPreviewView(card: card)
+                    .navigationTransition(.zoom(sourceID: card.id, in: zoom))
+            }
+            .navigationDestination(for: WalletRoute.self) { route in
+                switch route {
+                case .allCards: AllCardsView()
+                }
             }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
             }
         }
+    }
+}
+
+enum WalletRoute: Hashable {
+    case allCards
+}
+
+/// Every card in a scrolling list, the "View all" screen.
+struct AllCardsView: View {
+    @Environment(CatalogStore.self) private var catalog
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 16) {
+                ForEach(catalog.cards) { card in
+                    NavigationLink(value: card) {
+                        CardArtView(card: card)
+                    }
+                    .buttonStyle(.plain)
+                    .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                        content
+                            .scaleEffect(phase.isIdentity ? 1 : 0.94)
+                            .opacity(phase.isIdentity ? 1 : 0.75)
+                    }
+                }
+            }
+            .padding(Theme.screenPadding)
+        }
+        .background { AmbientBackground() }
+        .navigationTitle("All cards")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
