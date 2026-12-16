@@ -14,7 +14,11 @@ struct CardFormView: View {
     @State private var issuer = ""
     @State private var variant = ""
     @State private var network: CardNetwork = .visa
-    @State private var presetIndex = 0
+    /// -1 = the card's default look, 0... = a preset, `customIndex` = your own colours.
+    @State private var presetIndex = -1
+    @State private var customFrom = Color(hex: "#5B47F5")
+    @State private var customTo = Color(hex: "#13B39A")
+    @State private var customPattern: CardPattern = .waves
     @State private var nickname = ""
     @State private var number = ""
     @State private var expiry = ""
@@ -27,17 +31,34 @@ struct CardFormView: View {
     @State private var extras: [SecretField] = []
     @State private var error: String?
     @State private var loaded = false
+    @State private var showScanner = false
 
     private var isOther: Bool { catalogKey == Self.otherKey }
     private var catalogCard: CatalogCard? { catalog.cards.first { $0.key == catalogKey } }
 
+    private static let customIndex = 1_000
+
+    private var defaultDesign: CardDesign {
+        catalogCard?.design ?? IssuerDesigns.design(forIssuer: issuer) ?? DesignPresets.all[0].design
+    }
+
+    private var design: CardDesign {
+        switch presetIndex {
+        case Self.customIndex: .custom(from: customFrom, to: customTo, pattern: customPattern)
+        case DesignPresets.all.indices: DesignPresets.all[presetIndex].design
+        default: defaultDesign
+        }
+    }
+
     private var face: CardFace {
-        if let catalogCard { return catalogCard.face }
+        if let catalogCard {
+            return CardFace(issuer: catalogCard.issuer, variant: catalogCard.variant, network: catalogCard.network, design: design)
+        }
         return CardFace(
             issuer: issuer.isEmpty ? "Bank" : issuer,
             variant: variant.isEmpty ? "Card" : variant,
             network: network,
-            design: DesignPresets.all[presetIndex].design
+            design: design
         )
     }
 
@@ -85,14 +106,30 @@ struct CardFormView: View {
                         Picker("Network", selection: $network) {
                             ForEach(CardNetwork.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                         }
-                        Picker("Design", selection: $presetIndex) {
-                            ForEach(DesignPresets.all.indices, id: \.self) { Text(DesignPresets.all[$0].name).tag($0) }
-                        }
                     }
                     TextField("Nickname (optional)", text: $nickname)
                 }
 
                 Section {
+                    Picker("Look", selection: $presetIndex) {
+                        Text(catalogCard != nil || IssuerDesigns.design(forIssuer: issuer) != nil ? "Bank design" : "Default").tag(-1)
+                        ForEach(DesignPresets.all.indices, id: \.self) { Text(DesignPresets.all[$0].name).tag($0) }
+                        Text("Custom colours").tag(Self.customIndex)
+                    }
+                    if presetIndex == Self.customIndex {
+                        ColorPicker("Top colour", selection: $customFrom, supportsOpacity: false)
+                        ColorPicker("Bottom colour", selection: $customTo, supportsOpacity: false)
+                        Picker("Pattern", selection: $customPattern) {
+                            ForEach(CardPattern.allCases, id: \.self) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                } header: {
+                    Text("Design")
+                }
+
+                Section {
+                    Button("Scan card with camera or photo", systemImage: "camera.viewfinder") { showScanner = true }
                     TextField("Card number", text: $number)
                         .keyboardType(.numberPad)
                         .font(.system(.body, design: .monospaced))
@@ -178,6 +215,9 @@ struct CardFormView: View {
                 }
             }
             .onAppear(perform: loadExisting)
+            .sheet(isPresented: $showScanner) {
+                ScanCardView(onResult: apply)
+            }
         }
         .interactiveDismissDisabled(!number.isEmpty || !cvv.isEmpty)
     }
@@ -191,7 +231,17 @@ struct CardFormView: View {
         issuer = card.issuer
         variant = card.variant
         network = card.network
-        presetIndex = DesignPresets.all.firstIndex { $0.design == card.design } ?? 0
+        let catalogDesign = card.catalogKey.flatMap { key in catalog.cards.first { $0.key == key }?.design }
+        if card.design == catalogDesign ?? IssuerDesigns.design(forIssuer: card.issuer) {
+            presetIndex = -1
+        } else if let i = DesignPresets.all.firstIndex(where: { $0.design == card.design }) {
+            presetIndex = i
+        } else {
+            presetIndex = Self.customIndex
+            customFrom = Color(hex: card.design.from)
+            customTo = Color(hex: card.design.to)
+            customPattern = card.design.pattern
+        }
         nickname = card.nickname
         number = CardNumber.formatted(secrets.number, network: card.network)
         expiry = card.expiryText ?? ""
@@ -202,6 +252,15 @@ struct CardFormView: View {
         limit = card.creditLimit.map(String.init) ?? ""
         statementDay = card.statementDay ?? 0
         dueDay = card.dueDay ?? 0
+    }
+
+    private func apply(_ scan: ScannedCard) {
+        if let n = scan.number {
+            number = CardNumber.formatted(n, network: CardNumber.network(for: n))
+            if isOther || catalogKey.isEmpty, let detected = CardNumber.network(for: n) { network = detected }
+        }
+        if let text = scan.expiryText { expiry = text }
+        if let name = scan.holderName { holder = name }
     }
 
     private func save() {

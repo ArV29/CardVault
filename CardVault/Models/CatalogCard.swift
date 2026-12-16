@@ -31,7 +31,7 @@ struct CardDesign: Codable, Sendable, Hashable {
     let pattern: CardPattern
 }
 
-enum CardPattern: String, Codable, Sendable {
+enum CardPattern: String, Codable, Sendable, CaseIterable {
     case hex, lines, waves, dots, brushed
 }
 
