@@ -2,6 +2,16 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phase 3: Google sign-in and Firestore sync (2026-12-16)
+
+- Packages: firebase-ios-sdk 13.3 (FirebaseAuth, FirebaseFirestore), GoogleSignIn-iOS 10.1.
+- Config: CI writes `GoogleService-Info.plist` from the `GOOGLE_SERVICE_INFO_PLIST` secret, `scripts/firebase-config.sh` puts `REVERSED_CLIENT_ID` into `Config/Secrets.xcconfig` for the Google URL scheme. No secret means a local-only build.
+- `Cloud/CloudAccount.swift`: Google sign-in to Firebase Auth, profile at `users/{uid}`, vault setup or unlock, sync start, sign-out wipes the phone.
+- `Core/Security/VaultKey.swift`: data key wrapped with PBKDF2 (600,000 rounds) + AES-GCM; `keyID` fingerprint avoids asking again on the same phone.
+- `Cloud/FirestoreCardSync.swift`: snapshot listener on `users/{uid}/cards` with offline cache; first sync uploads local-only cards.
+- `firebase/firestore.rules`: only `request.auth.uid == uid` can read or write `users/{uid}/**`.
+- CI: run 49866448129 green without the secret (4.4 min), run 49867448441 green with it (3.4 min with the package cache), 27 tests.
+
 ## Phases 4 and 5: card designs and scanning (2026-12-16)
 
 - `Models/IssuerDesigns.swift`: default colours for 18 more Indian issuers, matched on the bank name; `CardDesign.custom(from:to:pattern:)` picks dark or light text by luminance.
