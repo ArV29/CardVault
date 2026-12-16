@@ -2,6 +2,14 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phase 10: card benefits (2026-12-16)
+
+- `Models/Benefit.swift`, `Models/BenefitStore.swift`, `Cloud/FirestoreBenefitSync.swift`: benefits per card with kind, title, detail, source link, as-of date and origin; synced to `users/{uid}/benefits`.
+- `Core/Benefits/PageText.swift`: strips scripts, styles, nav and footer from the product page, keeps lines with benefit keywords (and the next line when it has a number), within 9,000 characters for the on-device model.
+- `Core/Benefits/BenefitExtractor.swift`: `LanguageModelSession` from Apple's Foundation Models with a `@Generable` `BenefitDraftList`, so the model returns typed benefits instead of free text. Runs on the iPhone only.
+- Perks tab on your own cards, `BenefitRefreshView` to review suggestions, `BenefitEditView` for your own.
+- A test caught that the "next line" rule kept unrelated lines; tightened before the build. Run 49874289426 green.
+
 ## Phase 8: spend analyzer (2026-12-16)
 
 - `Models/Transaction.swift`: card id, date, amount (spends positive, refunds and payments negative), category, merchant sealed with the data key, source, de-dupe key. 13 categories with symbol and colour.
