@@ -2,6 +2,16 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phase 8: spend analyzer (2026-12-16)
+
+- `Models/Transaction.swift`: card id, date, amount (spends positive, refunds and payments negative), category, merchant sealed with the data key, source, de-dupe key. 13 categories with symbol and colour.
+- `Core/Spends/Categorizer.swift`: keyword rules (Swiggy is Food, BPCL is Fuel, Uber is Travel, and so on); you can override any transaction by long-pressing it.
+- `Core/Spends/StatementCSV.swift`: RFC 4180 CSV reader; finds Date, Description and either Debit/Credit or Amount (+ Dr/Cr) columns; 14 date formats.
+- `Core/Spends/SpendAnalyzer.swift`: by category, monthly with empty months, top merchants with normalised names, limit used since the last statement date.
+- `Models/TransactionStore.swift` + `Cloud/FirestoreTransactionSync.swift`: local file plus `users/{uid}/transactions`, batched in 400s.
+- Spends tab: Swift Charts `SectorMark` donut with `chartAngleSelection`, `BarMark` months, limit bar, top merchants, recent list.
+- First CI run failed: `missing argument for parameter 'from'` because the new `Transaction` model hid SwiftUI's `Transaction`; now `SwiftUI.Transaction()`. Run 49872759780 green.
+
 ## Phase 9: bill payments and due reminders (2026-12-16)
 
 - `Core/Payments/PaymentLinks.swift`: NPCI intent `upi://pay?pa=&pn=&am=&cu=INR&tn=`, app schemes `tez://upi/pay`, `phonepe://pay`, `paytmmp://pay`; bank pay pages for SBI (BillDesk), ICICI, IndusInd (BillDesk) and HDFC.
