@@ -2,6 +2,15 @@
 
 What was built, the commands that ran, and why. Newest first.
 
+## Phase 9: bill payments and due reminders (2026-12-16)
+
+- `Core/Payments/PaymentLinks.swift`: NPCI intent `upi://pay?pa=&pn=&am=&cu=INR&tn=`, app schemes `tez://upi/pay`, `phonepe://pay`, `paytmmp://pay`; bank pay pages for SBI (BillDesk), ICICI, IndusInd (BillDesk) and HDFC.
+- `Core/Payments/UPITemplates.swift`: bill-payment UPI IDs. Checked on the banks' own pages: ICICI `ccpay.<mobile><last4>@icici`, AU `AUCC.<mobile><last4>@AUBANK`, IDFC `<16 digits>.cc@idfcbank`, Amex `AEBC<15 digits>@SC`. Axis `CC.91<mobile><last4>@axisbank` from RedeemApp/cc-billpay-upi-id, marked unconfirmed. That repo's ICICI and AU formats were out of date; SBI left out (reported not working).
+- `Core/Payments/DueDates.swift`: next and previous due date (day 31 clamps to month end), days left, paid this cycle.
+- `Core/Payments/DueReminders.swift`: local notifications 5 days and 1 day before, 9 AM, rescheduled whenever cards change.
+- Pay tab and `PaySheet`: amount, installed UPI apps only (`canOpenURL`), bank page in `SFSafariViewController`, copy number, and "Did the payment go through?" on return because UPI apps don't report results to iOS apps.
+- CI run 49869490381 green, 42 tests.
+
 ## Phase 3: Google sign-in and Firestore sync (2026-12-16)
 
 - Packages: firebase-ios-sdk 13.3 (FirebaseAuth, FirebaseFirestore), GoogleSignIn-iOS 10.1.
