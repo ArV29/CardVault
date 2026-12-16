@@ -112,7 +112,7 @@ struct CardStackView: View {
         withAnimation(.easeIn(duration: 0.26)) {
             drag = CGSize(width: direction * 460, height: -20)
         } completion: {
-            var noAnimation = Transaction()
+            var noAnimation = SwiftUI.Transaction()
             noAnimation.disablesAnimations = true
             withTransaction(noAnimation) { drag = .zero }
             withAnimation(Self.settle) { sendToBack(first) }
