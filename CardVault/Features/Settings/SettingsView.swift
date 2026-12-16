@@ -95,7 +95,7 @@ struct SettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: version)
-                    LabeledContent("Build phase", value: "8, spend analyzer")
+                    LabeledContent("Build phase", value: "10, benefits")
                 }
             }
             .navigationTitle("Settings")

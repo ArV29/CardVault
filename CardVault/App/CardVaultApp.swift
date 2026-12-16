@@ -7,6 +7,7 @@ struct CardVaultApp: App {
     @State private var store: CardStore
     @State private var account = CloudAccount()
     @State private var transactions: TransactionStore
+    @State private var benefits = BenefitStore()
 
     init() {
         CloudAccount.configureFirebase()
@@ -23,10 +24,11 @@ struct CardVaultApp: App {
                 .environment(store)
                 .environment(account)
                 .environment(transactions)
+                .environment(benefits)
                 .tint(Theme.accent)
                 .task {
                     catalog.loadIfNeeded()
-                    account.attach(store: store, transactions: transactions)
+                    account.attach(store: store, transactions: transactions, benefits: benefits)
                 }
                 .onOpenURL { account.handle(url: $0) }
                 .onChange(of: store.cards) { _, cards in

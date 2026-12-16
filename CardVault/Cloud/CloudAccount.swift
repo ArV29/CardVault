@@ -46,6 +46,8 @@ final class CloudAccount {
     @ObservationIgnored private weak var store: CardStore?
     @ObservationIgnored private weak var transactions: TransactionStore?
     @ObservationIgnored private var txnSync: FirestoreTransactionSync?
+    @ObservationIgnored private weak var benefitStore: BenefitStore?
+    @ObservationIgnored private var benefitSync: FirestoreBenefitSync?
 
     static var isConfigured: Bool {
         Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
@@ -64,9 +66,10 @@ final class CloudAccount {
         skippedSignIn = UserDefaults.standard.bool(forKey: "cloud.skipped")
     }
 
-    func attach(store: CardStore, transactions: TransactionStore) {
+    func attach(store: CardStore, transactions: TransactionStore, benefits: BenefitStore) {
         self.store = store
         self.transactions = transactions
+        self.benefitStore = benefits
         guard Self.isConfigured, authHandle == nil else { return }
         state = .signedOut
         authHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
@@ -113,6 +116,10 @@ final class CloudAccount {
         txnSync = nil
         transactions?.sync = nil
         transactions?.wipe()
+        benefitSync?.stop()
+        benefitSync = nil
+        benefitStore?.sync = nil
+        benefitStore?.wipe()
         try? Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
         store?.wipe()
@@ -215,6 +222,12 @@ final class CloudAccount {
             transactions.sync = tSync
             txnSync = tSync
             tSync.start()
+        }
+        if let benefitStore {
+            let bSync = FirestoreBenefitSync(uid: uid, store: benefitStore)
+            benefitStore.sync = bSync
+            benefitSync = bSync
+            bSync.start()
         }
         state = .ready
     }
