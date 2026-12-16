@@ -17,6 +17,12 @@ struct Card: Codable, Sendable, Identifiable, Hashable {
     var creditLimit: Int?
     var statementDay: Int?
     var dueDay: Int?
+    /// UPI ID your bank gives this card for bill payments, if any.
+    var payUPIID: String?
+    /// Your own pay page for this card; otherwise the bank's known page is used.
+    var payURL: URL?
+    var lastPaidAt: Date?
+    var lastPaidAmount: Double?
     var createdAt = Date.now
     var updatedAt: Date?
     /// Wallet order; lower comes first.

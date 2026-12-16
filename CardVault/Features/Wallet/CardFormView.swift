@@ -29,6 +29,9 @@ struct CardFormView: View {
     @State private var statementDay = 0
     @State private var dueDay = 0
     @State private var extras: [SecretField] = []
+    @State private var upiID = ""
+    @State private var payPage = ""
+    @State private var payMobile = UserDefaults.standard.string(forKey: "pay.mobile") ?? ""
     @State private var error: String?
     @State private var loaded = false
     @State private var showScanner = false
@@ -181,6 +184,53 @@ struct CardFormView: View {
                 }
 
                 Section {
+                    if let template = UPITemplates.template(forIssuer: face.issuer) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\(face.issuer) format: \(template.format)")
+                                .font(.footnote.monospaced())
+                                .foregroundStyle(Theme.ink2)
+                            if template.needsMobile {
+                                TextField("Mobile number registered with \(face.issuer)", text: $payMobile)
+                                    .keyboardType(.phonePad)
+                            }
+                            let suggestion = template.build(cardNumber: number, mobile: payMobile)
+                            Button(suggestion.map { "Use \($0)" } ?? (template.needsMobile ? "Enter the card number and mobile to fill it" : "Enter the card number to fill it")) {
+                                if let suggestion {
+                                    upiID = suggestion
+                                    UserDefaults.standard.set(payMobile, forKey: "pay.mobile")
+                                }
+                            }
+                            .disabled(suggestion == nil)
+                            switch template.source {
+                            case .official(let link):
+                                Link("Format from \(face.issuer)'s own page", destination: URL(string: link)!)
+                                    .font(.caption)
+                            case .community(let link):
+                                Link("Community-reported format, not confirmed by the bank. Pay a small amount first.", destination: URL(string: link)!)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.warning)
+                            }
+                        }
+                    }
+                    TextField("Bill-payment UPI ID (if your bank has one)", text: $upiID)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    TextField("Your pay page URL (optional)", text: $payPage)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Payments")
+                } footer: {
+                    if !upiID.isEmpty && !PaymentLinks.isValidVPA(upiID) {
+                        Text("A UPI ID looks like name@bank.").foregroundStyle(Theme.warning)
+                    } else {
+                        Text("Some banks give each card a UPI ID for paying its bill; check your bank's app. Without one, Pay opens your UPI app's bill section or the bank's page.")
+                    }
+                }
+
+                Section {
                     ForEach($extras) { $field in
                         VStack(alignment: .leading, spacing: 6) {
                             TextField("Label, e.g. Net banking ID", text: $field.label)
@@ -252,6 +302,8 @@ struct CardFormView: View {
         limit = card.creditLimit.map(String.init) ?? ""
         statementDay = card.statementDay ?? 0
         dueDay = card.dueDay ?? 0
+        upiID = card.payUPIID ?? ""
+        payPage = card.payURL?.absoluteString ?? ""
     }
 
     private func apply(_ scan: ScannedCard) {
@@ -277,6 +329,10 @@ struct CardFormView: View {
         card.creditLimit = Int(CardNumber.digits(limit))
         card.statementDay = statementDay == 0 ? nil : statementDay
         card.dueDay = dueDay == 0 ? nil : dueDay
+        let trimmedUPI = upiID.trimmingCharacters(in: .whitespaces)
+        card.payUPIID = PaymentLinks.isValidVPA(trimmedUPI) ? trimmedUPI : nil
+        let trimmedPage = payPage.trimmingCharacters(in: .whitespaces)
+        card.payURL = trimmedPage.hasPrefix("https://") ? URL(string: trimmedPage) : nil
 
         let secrets = CardSecrets(
             number: CardNumber.digits(number),

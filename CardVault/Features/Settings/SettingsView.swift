@@ -5,6 +5,8 @@ struct SettingsView: View {
     @Environment(AppLock.self) private var lock
     @Environment(CloudAccount.self) private var account
     @State private var confirmSignOut = false
+    @State private var reminders = DueReminders.isEnabled
+    @Environment(CardStore.self) private var store
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -48,6 +50,20 @@ struct SettingsView: View {
                     Text("Your PIN is never stored, only a salted hash of it, kept in this iPhone's Keychain.")
                 }
                 Section {
+                    Toggle(isOn: $reminders) {
+                        Label("Due reminders (5 days and 1 day before)", systemImage: "bell.badge")
+                    }
+                    .onChange(of: reminders) { _, on in
+                        DueReminders.isEnabled = on
+                        Task {
+                            if on { _ = await DueReminders.requestPermission() }
+                            await DueReminders.reschedule(for: store.cards)
+                        }
+                    }
+                } header: {
+                    Text("Bills")
+                }
+                Section {
                     switch account.state {
                     case .unavailable:
                         Label("Cloud sync isn't set up in this build", systemImage: "icloud.slash")
@@ -79,7 +95,7 @@ struct SettingsView: View {
                 }
                 Section("About") {
                     LabeledContent("Version", value: version)
-                    LabeledContent("Build phase", value: "3, cloud sync")
+                    LabeledContent("Build phase", value: "9, bill payments")
                 }
             }
             .navigationTitle("Settings")

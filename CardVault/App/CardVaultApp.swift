@@ -24,6 +24,9 @@ struct CardVaultApp: App {
                     account.attach(store: store)
                 }
                 .onOpenURL { account.handle(url: $0) }
+                .onChange(of: store.cards) { _, cards in
+                    Task { await DueReminders.reschedule(for: cards) }
+                }
         }
     }
 }

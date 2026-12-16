@@ -81,6 +81,16 @@ final class CardStore {
         sync?.upsert(cards)
     }
 
+    /// Records a bill payment you confirmed (UPI apps don't report results back to iOS apps).
+    func markPaid(_ id: Card.ID, amount: Double?, at date: Date = .now) throws {
+        guard let i = cards.firstIndex(where: { $0.id == id }) else { return }
+        cards[i].lastPaidAt = date
+        cards[i].lastPaidAmount = amount
+        cards[i].updatedAt = .now
+        try persist()
+        sync?.upsert([cards[i]])
+    }
+
     // MARK: Sync and keys
 
     /// Replace the local list with what Firestore holds.

@@ -55,6 +55,7 @@ targets:
         LSApplicationQueriesSchemes:
           - upi
           - tez
+          - gpay
           - phonepe
           - paytmmp
           - credpay
